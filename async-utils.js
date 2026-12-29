@@ -3,12 +3,21 @@
 
 export const createMutex = () => {
     let tail = Promise.resolve();
+    let pending = 0;
     const runExclusive = (task) => {
-        const run = tail.then(() => task());
+        pending++;
+        const run = tail.then(async () => {
+            try {
+                return await task();
+            }
+            finally {
+                pending--;
+            }
+        });
         tail = run.then(() => undefined, () => undefined);
         return run;
     };
-    return { runExclusive };
+    return { runExclusive, isLocked: () => pending > 0 };
 };
 
 export const createQueue = (concurrency = 1) => {
@@ -82,10 +91,10 @@ export const createCache = (opts = {}) => {
         get(key) {
             const entry = store.get(key);
             if (!entry) {
-                return null;
+                return undefined;
             }
             if (sweepOne(key, entry)) {
-                return null;
+                return undefined;
             }
             // refresh urutan recency untuk semantik LRU
             store.delete(key);

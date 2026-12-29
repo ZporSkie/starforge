@@ -1,4 +1,4 @@
-// Test kontrak createCache untuk @zporskie/starforge 1.1.0
+// Test kontrak createCache untuk @zporskie/starforge 1.1.1
 import { createCache, createMutex, createQueue } from '../index.js';
 
 let pass = 0, fail = 0;
@@ -12,7 +12,8 @@ const c = createCache({ ttl: 60 });
 c.set('a', 1);
 ok(c.get('a') === 1, 'get set');
 ok(c.has('a') === true && c.has('z') === false, 'has');
-ok(c.del('a') === true && c.get('a') === null, 'del');
+ok(c.del('a') === true && c.get('a') === undefined, 'del');
+ok(c.get('tak-ada') === undefined, 'miss mengembalikan undefined (kontrak Map.get)');
 ok(c.delete('z') === false, 'delete miss aman');
 c.set('b', 2);
 c.flushAll();
@@ -25,7 +26,7 @@ const t = createCache({ ttl: 1 });
 t.set('x', 'v');
 ok(t.get('x') === 'v', 'belum expired');
 await new Promise(r => setTimeout(r, 1100));
-ok(t.get('x') === null, 'expired setelah 1 detik');
+ok(t.get('x') === undefined, 'expired setelah 1 detik');
 
 console.log('== max + dispose ==');
 const dropped = [];
@@ -44,12 +45,19 @@ ok(dropped.some(([k, v]) => k === 'k4' && v === 4), 'dispose saat del');
 m.close();
 ok(m.size === 0 && dropped.length >= 5, 'close mengosongkan + dispose semua');
 m.set('after', 1);
-ok(m.get('after') === null, 'set setelah close diabaikan');
+ok(m.get('after') === undefined, 'set setelah close diabaikan');
 
 console.log('== mutex & queue masih jalan ==');
 const mx = createMutex();
 let seq = [];
-await mx.runExclusive(async () => { seq.push(1); });
+ok(typeof mx.isLocked === 'function' && mx.isLocked() === false, 'mutex isLocked awal false');
+let unlockGate;
+const gate = new Promise(r => { unlockGate = r; });
+const held = mx.runExclusive(async () => { await gate; seq.push(1); });
+ok(mx.isLocked() === true, 'mutex isLocked true saat ditahan');
+unlockGate();
+await held;
+ok(mx.isLocked() === false, 'mutex isLocked false setelah selesai');
 await mx.runExclusive(async () => { seq.push(2); });
 ok(seq.join('') === '12', 'mutex runExclusive');
 const q = createQueue(2);

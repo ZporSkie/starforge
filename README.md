@@ -49,6 +49,7 @@ const cache = createCache({ ttl: 300 }) // TTL dalam detik
 
 cache.set('nomor', '6281234567890')
 cache.get('nomor')   // '6281234567890'
+cache.get('nggak-ada') // undefined (miss)
 cache.has('nomor')  // true
 cache.delete('nomor')
 cache.flushAll()
@@ -57,7 +58,7 @@ cache.flushAll()
 <details>
 <summary>Tentang createCache</summary>
 
-Cache berbasis `Map` dengan masa kedaluwarsa per-instance. `ttl` dihitung dalam **detik** dari momen item di-`set`. Operasi `get` dan `has` otomatis buang item yang sudah kedaluwarsa, jadi gak perlu bersihin manual. Method `set` mengembalikan nilai yang kamu simpan, biar enak dirantai.
+Cache berbasis `Map` dengan masa kedaluwarsa per-instance. `ttl` dihitung dalam **detik** dari momen item di-`set`. Operasi `get` dan `has` otomatis buang item yang sudah kedaluwarsa, jadi gak perlu bersihin manual. Method `set` mengembalikan nilai yang kamu simpan, biar enak dirantai. `get` mengembalikan `undefined` saat miss (kontrak `Map.get`), `del`/`delete` untuk hapus, `close()` untuk kosongkan sekaligus matikan instance.
 
 </details>
 

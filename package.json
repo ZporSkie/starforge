@@ -1,6 +1,6 @@
 {
   "name": "@zporskie/starforge",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Alat bantu async ZporSkie: cache LRU+TTL, mutex, queue, zip, QR, media — dipakai @zporskie/z-baileys.",
   "license": "MIT",
   "author": "ZporSkie <https://github.com/zporskie>",
