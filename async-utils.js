@@ -39,18 +39,57 @@ export const createQueue = (concurrency = 1) => {
 
 export const createCache = (opts = {}) => {
     const ttl = (opts.ttl ?? 60) * 1000;
+    const max = typeof opts.max === 'number' && opts.max > 0 ? Math.floor(opts.max) : 0;
+    const dispose = typeof opts.dispose === 'function' ? opts.dispose : null;
     const store = new Map();
+    let closed = false;
     const isExpired = (entry) => ttl > 0 && Date.now() - entry.at > ttl;
+    const drop = (key, entry) => {
+        store.delete(key);
+        if (dispose) {
+            try {
+                dispose(entry.value, key);
+            }
+            catch { }
+        }
+    };
+    const sweepOne = (key, entry) => {
+        if (isExpired(entry)) {
+            drop(key, entry);
+            return true;
+        }
+        return false;
+    };
+    const evictOverflow = () => {
+        if (max > 0) {
+            while (store.size > max) {
+                const oldest = store.keys().next();
+                if (oldest.done) {
+                    break;
+                }
+                const key = oldest.value;
+                const entry = store.get(key);
+                if (entry !== undefined) {
+                    drop(key, entry);
+                }
+                else {
+                    store.delete(key);
+                }
+            }
+        }
+    };
     return {
         get(key) {
             const entry = store.get(key);
             if (!entry) {
                 return null;
             }
-            if (isExpired(entry)) {
-                store.delete(key);
+            if (sweepOne(key, entry)) {
                 return null;
             }
+            // refresh urutan recency untuk semantik LRU
+            store.delete(key);
+            store.set(key, entry);
             return entry.value;
         },
         has(key) {
@@ -58,24 +97,51 @@ export const createCache = (opts = {}) => {
             if (!entry) {
                 return false;
             }
-            if (isExpired(entry)) {
-                store.delete(key);
-                return false;
-            }
-            return true;
+            return !sweepOne(key, entry);
         },
         set(key, value) {
+            if (closed) {
+                return value;
+            }
+            const existing = store.get(key);
+            if (existing !== undefined) {
+                drop(key, existing);
+            }
             store.set(key, { value, at: Date.now() });
+            evictOverflow();
             return value;
         },
         delete(key) {
-            return store.delete(key);
+            const entry = store.get(key);
+            if (entry === undefined) {
+                return false;
+            }
+            drop(key, entry);
+            return true;
+        },
+        del(key) {
+            const entry = store.get(key);
+            if (entry === undefined) {
+                return false;
+            }
+            drop(key, entry);
+            return true;
         },
         clear() {
+            for (const [key, entry] of [...store.entries()]) {
+                drop(key, entry);
+            }
             store.clear();
         },
+        close() {
+            if (closed) {
+                return;
+            }
+            closed = true;
+            this.clear();
+        },
         flushAll() {
-            store.clear();
+            this.clear();
         },
         get size() {
             return store.size;
