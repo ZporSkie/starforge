@@ -1,0 +1,48 @@
+{
+  "name": "@zporskie/starforge",
+  "version": "1.0.0",
+  "description": "Utilitas inti by ZporSkie - cache TTL, mutex, queue, ZIP, deteksi media, waveform audio, QR encoder, dan link preview, semua tanpa dependency",
+  "license": "MIT",
+  "author": "ZporSkie <https://github.com/zporskie>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zporskie/starforge.git"
+  },
+  "homepage": "https://github.com/zporskie/starforge#readme",
+  "bugs": {
+    "url": "https://github.com/zporskie/starforge/issues"
+  },
+  "keywords": [
+    "cache",
+    "mutex",
+    "queue",
+    "zip",
+    "qr",
+    "qrcode",
+    "waveform",
+    "file-type",
+    "link-preview",
+    "starforge",
+    "zporskie"
+  ],
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "*.js",
+    "*.d.ts",
+    "assets/banner.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}
